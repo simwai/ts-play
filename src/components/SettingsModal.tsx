@@ -14,7 +14,29 @@ import {
   LIGHT_THEMES,
 } from '../lib/theme'
 import { webContainerService } from '../lib/webcontainer'
+import { WHATS_NEW, type WhatsNewEntry } from '../lib/whats-new.generated'
+import { Badge } from './ui/Badge'
 import { cn } from '../utils/cn'
+
+const WHATS_NEW_BADGE_VARIANT: Record<
+  WhatsNewEntry['type'],
+  'default' | 'warn' | 'info'
+> = {
+  feat: 'info',
+  fix: 'warn',
+  perf: 'default',
+}
+
+function formatWhatsNewDate(isoDate: string): string {
+  const parsed = new Date(`${isoDate}T00:00:00Z`)
+  if (Number.isNaN(parsed.getTime())) return isoDate
+  return new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(parsed)
+}
 
 type SettingsModalProps = {
   isOpen: boolean
@@ -265,6 +287,41 @@ export function SettingsModal({
                   </div>
                   <span className='whitespace-pre-wrap'>{errorMsg}</span>
                 </div>
+              )}
+            </div>
+
+            <div className='flex flex-col gap-2'>
+              <label className='text-sm font-bold text-subtext0'>
+                What&apos;s New
+              </label>
+              {WHATS_NEW.length === 0 ? (
+                <p className='text-xs text-overlay0'>
+                  No updates to show yet.
+                </p>
+              ) : (
+                <ul
+                  className='flex flex-col divide-y divide-surface0 border border-surface1 rounded-md bg-base overflow-hidden'
+                  data-testid='whats-new-list'
+                >
+                  {WHATS_NEW.map((entry, index) => (
+                    <li
+                      key={`${entry.date}-${index}`}
+                      className='flex items-baseline gap-3 px-3 py-2'
+                    >
+                      <span className='text-[10px] text-overlay0 shrink-0 w-20'>
+                        {formatWhatsNewDate(entry.date)}
+                      </span>
+                      <Badge
+                        label={entry.type}
+                        variant={WHATS_NEW_BADGE_VARIANT[entry.type]}
+                      />
+                      <span className='text-xs text-text'>
+                        {entry.scope ? `${entry.scope}: ` : ''}
+                        {entry.subject}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
               )}
             </div>
           </div>
