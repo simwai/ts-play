@@ -34,6 +34,10 @@ steps:
 
   - name: build
     image: node:22
+    # The single-file bundle (Monaco + all workers inlined) needs more
+    # than Node's default heap during the Vite build.
+    environment:
+      NODE_OPTIONS: '--max-old-space-size=5120'
     commands:
       - corepack enable
       - pnpm build
