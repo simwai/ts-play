@@ -61,4 +61,4 @@ steps:
       - ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts
       - ssh "$DEPLOY_USER@$DEPLOY_HOST" 'mkdir -p ~/ts-play-incoming'
       - rsync -az --delete dist/ "$DEPLOY_USER@$DEPLOY_HOST:ts-play-incoming/"
-      - ssh "$DEPLOY_USER@$DEPLOY_HOST" "sudo rsync -a --delete --chown=simonwaiblinger:psacln --exclude=.htaccess --exclude=.php-ini --exclude=.php-version ~/ts-play-incoming/ $DEPLOY_PATH/"
+      - ssh "$DEPLOY_USER@$DEPLOY_HOST" "sudo rsync -a --delete --chown=simonwaiblinger:psacln --chmod=F644,D755 --exclude=.htaccess --exclude=.php-ini --exclude=.php-version ~/ts-play-incoming/ $DEPLOY_PATH/"
