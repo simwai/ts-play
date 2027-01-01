@@ -274,6 +274,10 @@ export const CodeEditor = forwardRef<CodeEditorRef, CodeEditorProps>(
     const options = useMemo(
       () => ({
         minimap: { enabled: false },
+        // Sticky scroll pins the enclosing function/class line to the top
+        // of the viewport while scrolling; Simon finds that line more
+        // distracting than helpful, so it stays off (2027-01-01).
+        stickyScroll: { enabled: false },
         fontSize: fontSizeOverride || (isMobileLike ? 12 : 14),
         fontFamily:
           "'JetBrains Mono', 'Victor Mono', 'Fira Code', 'Cascadia Code', monospace",
