@@ -59,6 +59,7 @@ steps:
       - printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_ed25519
       - chmod 600 ~/.ssh/id_ed25519
       - ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts
-      - ssh -i ~/.ssh/id_ed25519 "$DEPLOY_USER@$DEPLOY_HOST" 'mkdir -p ~/ts-play-incoming'
-      - rsync -az --delete -e 'ssh -i ~/.ssh/id_ed25519' dist/ "$DEPLOY_USER@$DEPLOY_HOST:ts-play-incoming/"
-      - ssh -i ~/.ssh/id_ed25519 "$DEPLOY_USER@$DEPLOY_HOST" "sudo rsync -a --delete --chown=simonwaiblinger:psacln --exclude=.htaccess --exclude=.php-ini --exclude=.php-version ~/ts-play-incoming/ $DEPLOY_PATH/"
+      - 'pwd; ls dist | head -5'
+      - ssh "$DEPLOY_USER@$DEPLOY_HOST" 'mkdir -p ~/ts-play-incoming'
+      - rsync -az --delete dist/ "$DEPLOY_USER@$DEPLOY_HOST:ts-play-incoming/"
+      - ssh "$DEPLOY_USER@$DEPLOY_HOST" "sudo rsync -a --delete --chown=simonwaiblinger:psacln --exclude=.htaccess --exclude=.php-ini --exclude=.php-version ~/ts-play-incoming/ $DEPLOY_PATH/"
