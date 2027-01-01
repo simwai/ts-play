@@ -6,7 +6,25 @@ export function useLocalStorage<T>(key: string, initialValue: T) {
   const [value, setValue] = useState<T>(() => {
     try {
       const item = localStorage.getItem(key)
-      return item !== null ? (JSON.parse(item) as T) : initialValue
+      if (item === null) return initialValue
+      const parsed = JSON.parse(item) as T
+      // A stored entry can parse to a different primitive type than the
+      // one this key holds — e.g. the tsconfig coming back as an object
+      // instead of a string when an older build (or anything else that
+      // touched this origin's storage) wrote it in another shape.
+      // Consumers trust the declared type (Monaco's createModel throws
+      // "t.create is not a function" on a non-string value), so a
+      // primitive mismatch falls back to the initial value; the persist
+      // effect below then rewrites the entry in the correct shape.
+      if (
+        (typeof initialValue === 'string' ||
+          typeof initialValue === 'number' ||
+          typeof initialValue === 'boolean') &&
+        typeof parsed !== typeof initialValue
+      ) {
+        return initialValue
+      }
+      return parsed
     } catch {
       return initialValue
     }
