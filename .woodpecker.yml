@@ -23,8 +23,8 @@ steps:
   - name: ensure-full-history
     image: alpine/git
     commands:
-      - if [ -f .git/shallow ]; then git fetch --unshallow; fi
-      - echo "commits in clone: $(git log --oneline | wc -l)"
+      - 'if [ -f .git/shallow ]; then git fetch --unshallow; fi'
+      - 'git log --oneline | wc -l'
 
   - name: install
     image: node:22
