@@ -1,0 +1,60 @@
+# Woodpecker CI for ts-play.
+# Every push to main builds the Vite app and deploys it to
+# code.simonwaiblinger.de (Plesk vhost docroot on Server 1).
+#
+# The clone MUST carry the full git history (no shallow clone, no
+# partial clone): the app generates its 'What's New' entries from the
+# Conventional Commit history at build time. The ensure-full-history
+# step below is a safety net in case the clone ever comes up shallow.
+
+when:
+  - event: push
+    branch: main
+  - event: manual
+    branch: main
+
+clone:
+  git:
+    image: woodpeckerci/plugin-git
+    settings:
+      partial: false
+
+steps:
+  - name: ensure-full-history
+    image: alpine/git
+    commands:
+      - if [ -f .git/shallow ]; then git fetch --unshallow; fi
+      - echo "commits in clone: $(git log --oneline | wc -l)"
+
+  - name: install
+    image: node:22
+    commands:
+      - corepack enable
+      - pnpm install --frozen-lockfile
+
+  - name: build
+    image: node:22
+    commands:
+      - corepack enable
+      - pnpm build
+
+  - name: deploy
+    image: alpine:3.20
+    environment:
+      DEPLOY_SSH_KEY:
+        from_secret: deploy_ssh_key
+      DEPLOY_HOST:
+        from_secret: deploy_host
+      DEPLOY_USER:
+        from_secret: ssh_user
+      DEPLOY_PATH:
+        from_secret: deploy_path
+    commands:
+      - apk add --no-cache openssh-client rsync
+      - mkdir -p ~/.ssh
+      - printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_ed25519
+      - chmod 600 ~/.ssh/id_ed25519
+      - ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts
+      - ssh -i ~/.ssh/id_ed25519 "$DEPLOY_USER@$DEPLOY_HOST" 'mkdir -p ~/ts-play-incoming'
+      - rsync -az --delete -e 'ssh -i ~/.ssh/id_ed25519' dist/ "$DEPLOY_USER@$DEPLOY_HOST:ts-play-incoming/"
+      - ssh -i ~/.ssh/id_ed25519 "$DEPLOY_USER@$DEPLOY_HOST" "sudo rsync -a --delete --chown=simonwaiblinger:psacln --exclude=.htaccess --exclude=.php-ini --exclude=.php-version ~/ts-play-incoming/ $DEPLOY_PATH/"
