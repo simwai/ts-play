@@ -10,6 +10,24 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    date: '2027-01-02',
+    type: 'fix',
+    scope: 'storage',
+    subject: 'reject shape-mismatched stored values in useLocalStorage',
+  },
+  {
+    date: '2027-01-02',
+    type: 'fix',
+    scope: 'share',
+    subject: 'cap decoded embedded share payloads at 512 KB',
+  },
+  {
+    date: '2027-01-02',
+    type: 'fix',
+    scope: 'worker',
+    subject: 'detect dynamic import() and require() specifiers',
+  },
+  {
     date: '2027-01-01',
     type: 'feat',
     scope: 'settings',
@@ -32,5 +50,83 @@ export const WHATS_NEW: WhatsNewEntry[] = [
     type: 'fix',
     scope: 'docs',
     subject: 'resolve documentation regressions and update DOC_DRIFT.md',
+  },
+  {
+    date: '2026-08-29',
+    type: 'fix',
+    scope: null,
+    subject: 'half-colored simwai and false duplicate-variable after format',
+  },
+  {
+    date: '2026-08-20',
+    type: 'fix',
+    scope: null,
+    subject: 'stop diagnostics re-validation loop and keep lit gradient over text',
+  },
+  {
+    date: '2026-08-20',
+    type: 'fix',
+    scope: null,
+    subject: 'restore share round-trip, theme mode toggle, line wrap, settings validation, webcontainer cancelation handling',
+  },
+  {
+    date: '2026-06-20',
+    type: 'fix',
+    scope: null,
+    subject: 'resolve all type check errors and harden functionality',
+  },
+  {
+    date: '2026-06-19',
+    type: 'fix',
+    scope: null,
+    subject: 'resolve all type check errors and reduce \'any\' usage',
+  },
+  {
+    date: '2026-03-31',
+    type: 'feat',
+    scope: null,
+    subject: 'enhance package manager with reconciliation and auto-type-discovery',
+  },
+  {
+    date: '2026-03-31',
+    type: 'feat',
+    scope: null,
+    subject: 'add Problems tab and fix terminal output performance',
+  },
+  {
+    date: '2026-03-31',
+    type: 'fix',
+    scope: null,
+    subject: 'resolve worker crash and editor initialization errors in settings',
+  },
+  {
+    date: '2026-03-31',
+    type: 'feat',
+    scope: null,
+    subject: 'mobile optimizations and terminal stability fixes',
+  },
+  {
+    date: '2026-03-31',
+    type: 'feat',
+    scope: null,
+    subject: 'mobile optimizations and terminal stability fixes',
+  },
+  {
+    date: '2026-03-30',
+    type: 'feat',
+    scope: null,
+    subject: 'enhance type info, restore themes, fix DTS, and update docs',
+  },
+  {
+    date: '2026-03-30',
+    type: 'feat',
+    scope: null,
+    subject: 'improve type info extraction, restore syntax themes, and fix DTS emission',
+  },
+  {
+    date: '2026-03-30',
+    type: 'fix',
+    scope: null,
+    subject: 'tsconfig validation, settings footer redesign, and monaco widget offset',
   },
 ]
