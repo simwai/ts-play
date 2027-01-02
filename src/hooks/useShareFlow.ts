@@ -1,6 +1,5 @@
 import { useCallback, useState } from 'react'
-import { shareSnippet, loadSharedSnippet } from '../lib/api'
-import { decodeSharePayload } from '../lib/shareCodec'
+import { shareSnippet } from '../lib/api'
 import { buildShareServerUrl, buildEmbeddedShareUrl } from '../lib/shareUrl'
 import { writeTextWithFallback } from '../lib/clipboard'
 import { toErrorMessage } from '../lib/errors'
@@ -58,18 +57,4 @@ export function useShareFlow({
   }, [tsCode, jsCode, installedPackages])
 
   return { sharing, shareSuccess, handleShare }
-}
-
-export function useEmbeddedShareLoader({
-  setTsCode,
-  setJsCode,
-  addMessage,
-}: {
-  setTsCode: (code: string) => void
-  setJsCode: (code: string) => void
-  addMessage: (type: string, args: unknown[]) => void
-}) {
-  // Load embedded share from URL on mount
-  // This should be called in a useEffect in the parent component
-  return { decodeSharePayload, loadSharedSnippet }
 }

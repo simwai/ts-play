@@ -9,7 +9,6 @@ import { BottomPanel } from './components/BottomPanel'
 import { Toolbar } from './components/Toolbar'
 import { useVirtualKeyboard } from './hooks/useVirtualKeyboard'
 import { formatAllFiles } from './lib/formatter'
-import { workerClient } from './lib/workerClient'
 import { useLocalStorage } from './hooks/useLocalStorage'
 import { useResizePanel } from './hooks/useResizePanel'
 import { useSwipeTabs } from './hooks/useSwipeTabs'
@@ -20,61 +19,20 @@ import { useShareFlow } from './hooks/useShareFlow'
 import { useClipboardActions } from './hooks/useClipboardActions'
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts'
 import { useWebContainerBoot } from './hooks/useWebContainerBoot'
-import { TABS, type TabType, DEFAULT_TSCONFIG } from './lib/constants'
+import { useWorkerSync } from './hooks/useWorkerSync'
+import { useMonacoCompilerOptions } from './hooks/useMonacoCompilerOptions'
+import { useShareRestore } from './hooks/useShareRestore'
+import {
+  TABS,
+  type TabType,
+  DEFAULT_TSCONFIG,
+  DEFAULT_TS,
+} from './lib/constants'
 import { playgroundStore } from './lib/state-manager'
 import { ToastContainer } from './components/ui/Toast'
 import { TypeInfoBar } from './components/ui/TypeInfoBar'
 import type { TSDiagnostic, ToastMessage, TypeInfo } from './lib/types'
-import { getWebContainer } from './lib/webcontainer'
 import { toErrorMessage } from './lib/errors'
-import { decodeSharePayload } from './lib/shareCodec'
-import { loadSharedSnippet } from './lib/api'
-import { writeTextWithFallback } from './lib/clipboard'
-import * as monaco from 'monaco-editor'
-import * as TS from 'typescript'
-
-const DEFAULT_TS = `// TypeScript Playground
-// Long-press any word on mobile to see type info ✨
-
-interface User {
-  name: string;
-  age: number;
-  email?: string;
-}
-
-/**
- * Greets a user with a personalised message.
- * @param user The user to greet
- */
-function greet(user: User): string {
-  return \`Hello, \${user.name}! You are \${user.age} years old.\`;
-}
-
-const alice: User = {
-  name: "Alice",
-  age: 30,
-  email: "alice@example.com",
-};
-
-const message = greet(alice);
-console.log(message);
-
-// Generics
-function identity<T>(value: T): T {
-  return value;
-}
-
-const result = identity<number>(42);
-console.log("Identity:", result);
-
-// Async / await
-async function fetchData(url: string): Promise<string> {
-  const response = await fetch(url);
-  return response.text();
-}
-
-console.log("Type:", typeof fetchData);
-`
 
 export function App() {
   const [toasts, setToasts] = useState<ToastMessage[]>([])
@@ -136,17 +94,7 @@ export function App() {
   const jsEditorRef = useRef<CodeEditorRef>(null)
   const dtsEditorRef = useRef<CodeEditorRef>(null)
 
-  useEffect(() => {
-    workerClient.updateConfig(tsConfigString).catch((err) => {
-      playgroundStore.addToast('error', toErrorMessage(err))
-    })
-  }, [tsConfigString])
-
-  useEffect(() => {
-    workerClient.updateFile('/main.ts', tsCode).catch((err) => {
-      playgroundStore.addToast('error', toErrorMessage(err))
-    })
-  }, [tsCode])
+  useWorkerSync(tsCode, tsConfigString)
 
   const [jsDirty, setJsDirty] = useState(false)
   const [showModal, setShowModal] = useState(false)
@@ -176,9 +124,6 @@ export function App() {
     }
   }, [])
 
-  const [copied, setCopied] = useState(false)
-  const [sharing, setSharing] = useState(false)
-  const [shareSuccess, setShareSuccess] = useState(false)
   const [formatting, setFormatting] = useState(false)
   const [formatSuccess, setFormatSuccess] = useState(false)
 
@@ -207,22 +152,14 @@ export function App() {
   } = usePackageManager(tsCode, addMessage, showNodeWarnings)
 
   // Share flow hook (needs installedPackages)
-  const {
-    sharing: shareFlowSharing,
-    shareSuccess: shareFlowShareSuccess,
-    handleShare,
-  } = useShareFlow({
+  const { sharing, shareSuccess, handleShare } = useShareFlow({
     tsCode,
     jsCode,
     installedPackages,
   })
 
   // Clipboard actions hook
-  const {
-    copied: clipboardCopied,
-    handleCopyAll,
-    handleDeleteAll,
-  } = useClipboardActions({
+  const { copied, handleCopyAll, handleDeleteAll } = useClipboardActions({
     activeTab,
     tsCode,
     jsCode,
@@ -238,100 +175,12 @@ export function App() {
   // WebContainer boot hook
   useWebContainerBoot()
 
-  // Sync hook state to local state for Header component
-  useEffect(() => {
-    setSharing(shareFlowSharing)
-  }, [shareFlowSharing])
-
-  useEffect(() => {
-    setShareSuccess(shareFlowShareSuccess)
-  }, [shareFlowShareSuccess])
-
-  useEffect(() => {
-    setCopied(clipboardCopied)
-  }, [clipboardCopied])
-
   const [typeInfo, setTypeInfo] = useState<TypeInfo | null>(null)
 
-  // Sync Monaco compiler options directly from tsConfigString
-  useEffect(() => {
-    try {
-      const parsed = TS.parseConfigFileTextToJson(
-        'tsconfig.json',
-        tsConfigString
-      )
-      if (parsed.error) return
-      const config = TS.parseJsonConfigFileContent(
-        parsed.config,
-        {
-          useCaseSensitiveFileNames: true,
-          readDirectory: () => [],
-          fileExists: () => true,
-          readFile: () => tsConfigString,
-        },
-        '/'
-      )
-      monaco.typescript.typescriptDefaults.setCompilerOptions(
-        config.options as unknown as Parameters<
-          typeof monaco.typescript.typescriptDefaults.setCompilerOptions
-        >[0]
-      )
-    } catch {
-      // Ignore parse errors
-    }
-  }, [tsConfigString])
+  useMonacoCompilerOptions(tsConfigString)
 
-  // Restore a shared snippet from the URL: embedded (#code=) or server (?share=)
-  useEffect(() => {
-    ;(async () => {
-      const parameters = new URLSearchParams(globalThis.location.search)
-      const embedded =
-        parameters.get('code') ||
-        globalThis.location.hash.replace(/^#code=/, '')
-      if (embedded) {
-        try {
-          const payload = await decodeSharePayload(embedded)
-          setTsCode(payload.tsCode || '')
-          setJsCode(payload.jsCode || '')
-          addMessage('info', [
-            'Loaded embedded share link (client-side, no server storage).',
-          ])
-        } catch (error) {
-          addMessage('error', [
-            `Failed to load embedded share link: ${toErrorMessage(error)}`,
-          ])
-        }
-        return
-      }
+  useShareRestore({ setTsCode, setJsCode, addMessage })
 
-      const shareId = parameters.get('share')
-      if (shareId) {
-        try {
-          const data = await loadSharedSnippet(shareId)
-          if (data.success) {
-            if (typeof data.tsCode === 'string') setTsCode(data.tsCode)
-            if (typeof data.jsCode === 'string') setJsCode(data.jsCode)
-            addMessage('info', [
-              `✓ Loaded shared snippet (${data.remainingDays} days remaining)`,
-            ])
-            const url = new URL(globalThis.location.href)
-            url.searchParams.delete('share')
-            globalThis.history.replaceState({}, '', url.toString())
-            return
-          }
-          addMessage('error', [
-            `Failed to load shared snippet: ${
-              typeof data.error === 'string' ? data.error : 'Unknown error'
-            }`,
-          ])
-        } catch (error) {
-          addMessage('error', [
-            `Failed to load shared snippet: ${toErrorMessage(error)}`,
-          ])
-        }
-      }
-    })()
-  }, [addMessage, setTsCode, setJsCode])
 
   const handleFormat = useCallback(async () => {
     setFormatting(true)

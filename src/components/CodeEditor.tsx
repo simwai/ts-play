@@ -103,17 +103,9 @@ export const CodeEditor = forwardRef<CodeEditorRef, CodeEditorProps>(
     }))
 
     const handleBeforeMount: BeforeMount = (monaco) => {
-      monaco.typescript.typescriptDefaults.setCompilerOptions({
-        target: monaco.typescript.ScriptTarget.ESNext,
-        allowNonTsExtensions: true,
-        moduleResolution: monaco.typescript.ModuleResolutionKind.NodeJs,
-        module: monaco.typescript.ModuleKind.CommonJS,
-        noEmit: true,
-        esModuleInterop: true,
-        jsx: monaco.typescript.JsxEmit.React,
-        allowJs: true,
-        typeRoots: ['node_modules/@types'],
-      })
+      // No compiler options here: App applies the parsed user tsconfig to
+      // the typescript defaults (lib/tsconfig). A hardcoded set in this
+      // hook was a third source of truth that disagreed with both.
       monaco.editor.defineTheme('github-dark', githubDark)
       monaco.editor.defineTheme('github-light', githubLight)
       monaco.editor.defineTheme('latte', latte)
