@@ -140,17 +140,43 @@ export async function handleCustomMessage(
         true
       )
       const imports = new Set<string>()
+      const addSpecifier = (specifier: string) => {
+        if (specifier.startsWith('.') || specifier.startsWith('/')) return
+        const parts = specifier.split('/')
+        imports.add(
+          specifier.startsWith('@') ? `${parts[0]}/${parts[1]}` : parts[0] || ''
+        )
+      }
       const visit = (node: TS.Node) => {
         if (
           TS.isImportDeclaration(node) &&
           TS.isStringLiteral(node.moduleSpecifier)
         ) {
-          const m = node.moduleSpecifier.text
-          if (!m.startsWith('.') && !m.startsWith('/')) {
-            const parts = m.split('/')
-            imports.add(
-              m.startsWith('@') ? `${parts[0]}/${parts[1]}` : parts[0] || ''
-            )
+          addSpecifier(node.moduleSpecifier.text)
+        } else if (
+          TS.isExportDeclaration(node) &&
+          node.moduleSpecifier &&
+          TS.isStringLiteral(node.moduleSpecifier)
+        ) {
+          addSpecifier(node.moduleSpecifier.text)
+        } else if (TS.isCallExpression(node)) {
+          // Dynamic import('pkg') and require('pkg') load a package at
+          // runtime exactly like a static import. Detecting only static
+          // imports meant these packages were never installed and the
+          // code failed later inside Node with a module-not-found the UI
+          // never explained.
+          const isDynamicImport =
+            node.expression.kind === TS.SyntaxKind.ImportKeyword
+          const isRequire =
+            TS.isIdentifier(node.expression) &&
+            node.expression.text === 'require'
+          const firstArg = node.arguments[0]
+          if (
+            (isDynamicImport || isRequire) &&
+            firstArg &&
+            TS.isStringLiteral(firstArg)
+          ) {
+            addSpecifier(firstArg.text)
           }
         }
         TS.forEachChild(node, visit)

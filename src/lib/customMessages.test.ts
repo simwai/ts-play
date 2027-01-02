@@ -97,3 +97,61 @@ describe('UPDATE_CONFIG / VALIDATE_CONFIG share one parse', () => {
     expect(validated.error).toContain('definitelyNotAnOption')
   })
 })
+
+async function detectImports(code: string): Promise<string[]> {
+  const state = createInitialState()
+  const result = await handleCustomMessage(
+    'DETECT_IMPORTS',
+    { type: 'DETECT_IMPORTS', code },
+    state
+  )
+  return result as string[]
+}
+
+describe('DETECT_IMPORTS', () => {
+  it('finds static imports and collapses subpaths and scopes', async () => {
+    const imports = await detectImports(
+      [
+        `import { map } from 'lodash-es/fp'`,
+        `import type { Thing } from '@scope/pkg/sub/path'`,
+        `import './local'`,
+      ].join('\n')
+    )
+    expect(imports).toEqual(['lodash-es', '@scope/pkg'])
+  })
+
+  it('finds dynamic import() specifiers', async () => {
+    const imports = await detectImports(
+      `const dayjs = await import('dayjs')`
+    )
+    expect(imports).toEqual(['dayjs'])
+  })
+
+  it('finds require() specifiers', async () => {
+    const imports = await detectImports(`const { nanoid } = require('nanoid')`)
+    expect(imports).toEqual(['nanoid'])
+  })
+
+  it('finds re-export specifiers', async () => {
+    const imports = await detectImports(`export { helper } from 'semver'`)
+    expect(imports).toEqual(['semver'])
+  })
+
+  it('skips relative and absolute specifiers in every form', async () => {
+    const imports = await detectImports(
+      [
+        `import { a } from './a'`,
+        `const b = await import('/abs/path')`,
+        `const c = require('../up')`,
+      ].join('\n')
+    )
+    expect(imports).toEqual([])
+  })
+
+  it('ignores non-literal specifiers', async () => {
+    const imports = await detectImports(
+      'const name = "dayjs";\nconst m = await import(name)'
+    )
+    expect(imports).toEqual([])
+  })
+})
