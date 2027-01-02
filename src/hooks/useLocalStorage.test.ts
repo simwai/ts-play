@@ -48,6 +48,30 @@ describe('useLocalStorage', () => {
     expect(result.current[0]).toEqual({ a: 1 })
   })
 
+  it('falls back when the stored JSON is an array for an object key', () => {
+    localStorage.setItem('test_obj', JSON.stringify([1, 2, 3]))
+    const { result } = renderHook(() => useLocalStorage('test_obj', { a: 0 }))
+    expect(result.current[0]).toEqual({ a: 0 })
+  })
+
+  it('falls back when the stored JSON is an object for an array key', () => {
+    localStorage.setItem('test_list', JSON.stringify({ a: 1 }))
+    const { result } = renderHook(() => useLocalStorage('test_list', [0]))
+    expect(result.current[0]).toEqual([0])
+  })
+
+  it('keeps stored arrays for array-valued keys untouched', () => {
+    localStorage.setItem('test_list', JSON.stringify([4, 5]))
+    const { result } = renderHook(() => useLocalStorage('test_list', [0]))
+    expect(result.current[0]).toEqual([4, 5])
+  })
+
+  it('falls back when the stored JSON is a primitive for an object key', () => {
+    localStorage.setItem('test_obj', JSON.stringify('nope'))
+    const { result } = renderHook(() => useLocalStorage('test_obj', { a: 0 }))
+    expect(result.current[0]).toEqual({ a: 0 })
+  })
+
   it('falls back when the stored entry is not valid JSON', () => {
     localStorage.setItem('test_key', '{oops')
     const { result } = renderHook(() =>

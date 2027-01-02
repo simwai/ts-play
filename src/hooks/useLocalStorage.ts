@@ -24,6 +24,21 @@ export function useLocalStorage<T>(key: string, initialValue: T) {
       ) {
         return initialValue
       }
+      // The same failure class one shape up: for an object- or
+      // array-valued key, a stored value of the other shape class (or a
+      // primitive, or null) parses fine and used to pass through
+      // untouched, leaving the consumer to crash on the wrong shape.
+      // The shape class must match the initial value's; anything deeper
+      // than that needs a schema this hook does not have.
+      if (initialValue !== null && typeof initialValue === 'object') {
+        const shapeMatches =
+          parsed !== null &&
+          typeof parsed === 'object' &&
+          Array.isArray(parsed) === Array.isArray(initialValue)
+        if (!shapeMatches) {
+          return initialValue
+        }
+      }
       return parsed
     } catch {
       return initialValue
