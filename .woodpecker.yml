@@ -32,6 +32,23 @@ steps:
       - corepack enable
       - pnpm install --frozen-lockfile
 
+  # Gate: a push that fails the type-check or the test suite must not
+  # deploy. Until now the pipeline went install -> build -> deploy and
+  # `pnpm build` runs no tsc, so type errors and red tests shipped
+  # silently. The test step needs a Chromium for Vitest browser mode.
+  - name: type-check
+    image: node:22
+    commands:
+      - corepack enable
+      - pnpm type-check
+
+  - name: test
+    image: node:22
+    commands:
+      - corepack enable
+      - pnpm exec playwright install --with-deps chromium
+      - pnpm test
+
   - name: build
     image: node:22
     # The single-file bundle (Monaco + all workers inlined) needs more
