@@ -328,20 +328,26 @@ export function SettingsModal({
         </div>
 
         <div className='flex flex-col shrink-0'>
-          <div className='flex items-center justify-between gap-3 px-5 py-3 border-t border-surface0 bg-base'>
+          <div className='flex flex-wrap items-center justify-between gap-3 px-5 py-3 border-t border-surface0 bg-base'>
+            {/* The size classes are fixed squares built for icon
+                buttons; text buttons must free the width at both
+                breakpoints (w-auto + md:w-auto via twMerge) or their
+                labels spill out of a 24px box and run over the
+                neighbouring buttons. */}
             <Button
               onClick={() => setTemporaryTsConfig(DEFAULT_TSCONFIG)}
               variant='danger'
               size='sm'
-              className='text-red hover:bg-red/10'
+              className='w-auto px-3 md:w-auto text-red hover:bg-red/10'
             >
               Reset to Default
             </Button>
-            <div className='flex gap-3'>
+            <div className='flex flex-wrap gap-3'>
               <Button
                 onClick={onClose}
                 variant='secondary'
                 size='sm'
+                className='w-auto px-3 md:w-auto'
                 data-testid='settings-cancel-button'
               >
                 Cancel
@@ -350,6 +356,7 @@ export function SettingsModal({
                 onClick={handleSave}
                 variant='primary'
                 size='sm'
+                className='w-auto px-3 md:w-auto'
                 disabled={!isValid}
                 data-testid='settings-save-button'
               >
@@ -359,13 +366,15 @@ export function SettingsModal({
           </div>
 
           <div className='px-5 py-3 border-t border-surface0 bg-mantle flex flex-col items-center gap-2'>
-            <div className='flex items-center gap-2'>
-              <p className='text-xs text-subtext0'>
+            <div className='flex flex-wrap items-center justify-center gap-x-2 gap-y-1'>
+              <p className='flex flex-wrap items-center justify-center text-xs text-subtext0'>
                 Made with 💜 by
                 {/* Graffonti's scanline stripes alias at small sizes; the
                     offset clone interleaves both phases so the glyphs read
-                    solid while both layers keep the animated gradient. */}
-                <span className='relative ml-1 inline-block font-graffonti text-xl leading-relaxed'>
+                    solid while both layers keep the animated gradient.
+                    The mr-2 leaves room for the glyphs' ink overhang so
+                    the wordmark never runs under the GitHub icon. */}
+                <span className='relative ml-1 mr-2 inline-block font-graffonti text-xl leading-relaxed'>
                   <span
                     aria-hidden='true'
                     className='bg-lit-gradient animate-lit-gradient absolute left-0 top-0 translate-y-[0.3px]'
