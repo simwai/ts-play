@@ -30,7 +30,6 @@ class WebContainerService {
     if (this.bootPromise) return this.bootPromise
 
     this.bootPromise = (async () => {
-      playgroundStore.setState({ compilerStatus: 'loading' })
       this.emitLog('info', 'Booting WebContainer...')
       try {
         const instance = await WebContainer.boot()

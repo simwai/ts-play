@@ -1,39 +1,18 @@
-import type { ThemeMode } from './theme'
-import type {
-  CompilerStatus,
-  PackageManagerStatus,
-  ToastMessage,
-  ToastType,
-} from './types'
+import type { ToastMessage, ToastType } from './types'
 
 interface PlaygroundState {
-  theme: ThemeMode
-  tsCode: string
-  jsCode: string
-  dtsCode: string
-  tsConfigString: string
-  trueColorEnabled: boolean
-  lineWrap: boolean
-  showNodeWarnings: boolean
-  compilerStatus: CompilerStatus
-  packageManagerStatus: PackageManagerStatus
   toasts: ToastMessage[]
 }
 
 type Listener = (state: PlaygroundState) => void
 
+// Toast bus + serialized action queue. This store used to also declare
+// copies of the code, config and theme state, but those values live in
+// App's useLocalStorage state and the store's copies were never synced
+// or read — only `toasts` ever left this class. The dead fields are gone
+// so the next feature does not wire itself into state nothing renders.
 class PlaygroundStore {
   private state: PlaygroundState = {
-    theme: 'mocha',
-    tsCode: '',
-    jsCode: '',
-    dtsCode: '',
-    tsConfigString: '',
-    trueColorEnabled: true,
-    lineWrap: true,
-    showNodeWarnings: true,
-    compilerStatus: 'loading',
-    packageManagerStatus: 'idle',
     toasts: [],
   }
 
