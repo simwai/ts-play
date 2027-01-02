@@ -37,4 +37,18 @@ describe('shareCodec round-trip', () => {
       'Invalid embedded share link'
     )
   })
+
+  it('rejects payloads that decode past the 512 KB ceiling', async () => {
+    // Highly compressible content keeps the token tiny while the decoded
+    // payload is huge — the decompression-bomb shape the cap exists for.
+    const payload = {
+      tsCode: 'a'.repeat(600 * 1024),
+      jsCode: '',
+      packages: [],
+    }
+    const token = await encodeSharePayload(payload)
+    await expect(decodeSharePayload(token)).rejects.toThrow(
+      '512 KB size limit'
+    )
+  })
 })

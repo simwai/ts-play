@@ -4,6 +4,12 @@ type SharePayload = {
   packages: unknown[]
 }
 
+// Same ceiling the PHP share API enforces on stored snippets
+// (MAX_CODE_BYTES in api/bootstrap.php). Without it a crafted #code=
+// link is a decompression bomb: a tiny gz token can expand to an
+// arbitrary size in the tab's memory.
+export const MAX_SHARE_PAYLOAD_BYTES = 512 * 1024
+
 function toBase64Url(bytes: Uint8Array) {
   let binary = ''
   const chunk = 0x80_00
@@ -73,6 +79,10 @@ export async function decodeSharePayload(token: string): Promise<SharePayload> {
     decoded = bytes
   } else {
     throw new Error('Unknown embedded share format')
+  }
+
+  if (decoded.length > MAX_SHARE_PAYLOAD_BYTES) {
+    throw new Error('Embedded share link exceeds the 512 KB size limit')
   }
 
   const json = new TextDecoder().decode(decoded)
