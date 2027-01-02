@@ -26,22 +26,30 @@ export interface LanguageServiceState {
   initPromise: Promise<void> | null
 }
 
+// Compiler options the language service needs regardless of the user's
+// tsconfig: declaration emit for the .d.ts tab and the virtual-FS path
+// mapping. UPDATE_CONFIG re-applies the parsed user config over a fresh
+// copy of these on every update (see customMessages.ts), so removing an
+// option from the tsconfig really removes its effect instead of leaving
+// the previously merged value behind.
+export const BASE_COMPILER_OPTIONS: TS.CompilerOptions = {
+  target: TS.ScriptTarget.ES2020,
+  module: TS.ModuleKind.ESNext,
+  moduleResolution: TS.ModuleResolutionKind.NodeJs,
+  esModuleInterop: true,
+  strict: true,
+  skipLibCheck: true,
+  jsx: TS.JsxEmit.ReactJSX,
+  declaration: true,
+  noImplicitAny: false,
+  baseUrl: '/',
+  paths: { '*': ['node_modules/*'] },
+}
+
 export function createInitialState(): LanguageServiceState {
   return {
     languageService: undefined,
-    compilerOptions: {
-      target: TS.ScriptTarget.ES2020,
-      module: TS.ModuleKind.ESNext,
-      moduleResolution: TS.ModuleResolutionKind.NodeJs,
-      esModuleInterop: true,
-      strict: true,
-      skipLibCheck: true,
-      jsx: TS.JsxEmit.ReactJSX,
-      declaration: true,
-      noImplicitAny: false,
-      baseUrl: '/',
-      paths: { '*': ['node_modules/*'] },
-    },
+    compilerOptions: { ...BASE_COMPILER_OPTIONS },
     virtualFiles: {},
     externalPackageDefinitions: {},
     externalPackageVersion: 0,

@@ -3,6 +3,9 @@ import * as esbuild from 'esbuild-wasm'
 import { toErrorMessage } from './errors'
 import { LanguageServiceState } from './languageService'
 import { generateAmbientDeclarations } from './languageService'
+import { BASE_COMPILER_OPTIONS } from './languageService'
+import { createConfigHost } from './virtualFs'
+import { parseTsConfig } from './tsconfig'
 import type {
   CustomMessageType,
   UpdateFilePayload,
@@ -74,116 +77,28 @@ export async function handleCustomMessage(
     }
     case 'UPDATE_CONFIG': {
       const { tsconfig = '' } = assertUpdateConfig(payload)
-      const parsed = TS.parseConfigFileTextToJson('tsconfig.json', tsconfig)
-      if (parsed.error) return false
-      const host = {
-        useCaseSensitiveFileNames: true,
-        readDirectory: (path: string, extensions?: readonly string[]) =>
-          Object.keys(state.externalPackageDefinitions)
-            .filter(
-              (f) =>
-                f.startsWith(path) &&
-                (!extensions || extensions.some((e) => f.endsWith(e)))
-            )
-            .map((f) => (f.startsWith('/') ? f : '/' + f)),
-        fileExists: (path: string): boolean => {
-          const normalized = path.replace(/^file:\/\/\//, '/')
-          const finalPath = normalized.startsWith('/')
-            ? normalized
-            : '/' + normalized
-          return !!(
-            state.externalPackageDefinitions[finalPath] ||
-            state.externalPackageDefinitions[finalPath.substring(1)] ||
-            finalPath === '/main.ts' ||
-            finalPath === '/tsconfig.json'
-          )
-        },
-        readFile: (path: string) => {
-          const normalized = path.replace(/^file:\/\/\//, '/')
-          const finalPath = normalized.startsWith('/')
-            ? normalized
-            : '/' + normalized
-          if (finalPath === '/main.d.ts') return undefined
-          return (
-            state.externalPackageDefinitions[finalPath] ||
-            state.externalPackageDefinitions[finalPath.substring(1)] ||
-            (finalPath === '/main.ts'
-              ? state.virtualFiles['/main.ts']?.content
-              : undefined)
-          )
-        },
-      }
-      const { options, errors } = TS.parseJsonConfigFileContent(
-        parsed.config,
-        host,
-        '/'
+      const result = parseTsConfig(
+        tsconfig,
+        createConfigHost(state.externalPackageDefinitions)
       )
-      if (errors.some((e) => e.code !== 18003)) return false
-      state.compilerOptions = { ...state.compilerOptions, ...options }
+      if (!result.valid) return false
+      // Rebuild from the base options on every update instead of merging
+      // into the previous result: an option the user removed from the
+      // tsconfig must lose its effect, not linger from the last config.
+      state.compilerOptions = { ...BASE_COMPILER_OPTIONS, ...result.options }
       if (state.virtualFiles['/main.ts'])
         state.virtualFiles['/main.ts'].version += 1
       return true
     }
     case 'VALIDATE_CONFIG': {
       const { tsconfig = '' } = assertValidateConfig(payload)
-      const parsed = TS.parseConfigFileTextToJson('tsconfig.json', tsconfig)
-      if (parsed.error) {
-        return {
-          valid: false,
-          error: TS.flattenDiagnosticMessageText(
-            parsed.error.messageText,
-            '\n'
-          ),
-        }
-      }
-      const host = {
-        useCaseSensitiveFileNames: true,
-        readDirectory: (path: string, extensions?: readonly string[]) =>
-          Object.keys(state.externalPackageDefinitions)
-            .filter(
-              (f) =>
-                f.startsWith(path) &&
-                (!extensions || extensions.some((e) => f.endsWith(e)))
-            )
-            .map((f) => (f.startsWith('/') ? f : '/' + f)),
-        fileExists: (path: string): boolean => {
-          const normalized = path.replace(/^file:\/\/\//, '/')
-          const finalPath = normalized.startsWith('/')
-            ? normalized
-            : '/' + normalized
-          return !!(
-            state.externalPackageDefinitions[finalPath] ||
-            state.externalPackageDefinitions[finalPath.substring(1)] ||
-            finalPath === '/main.ts' ||
-            finalPath === '/tsconfig.json'
-          )
-        },
-        readFile: (path: string) => {
-          const normalized = path.replace(/^file:\/\/\//, '/')
-          const finalPath = normalized.startsWith('/')
-            ? normalized
-            : '/' + normalized
-          if (finalPath === '/main.d.ts') return undefined
-          return (
-            state.externalPackageDefinitions[finalPath] ||
-            state.externalPackageDefinitions[finalPath.substring(1)] ||
-            (finalPath === '/main.ts'
-              ? state.virtualFiles['/main.ts']?.content
-              : undefined)
-          )
-        },
-      }
-      const { errors } = TS.parseJsonConfigFileContent(parsed.config, host, '/')
-      const fatal = errors.filter((e) => e.code !== 18003)
-      if (fatal.length) {
-        return {
-          valid: false,
-          error: fatal
-            .map((e) => TS.flattenDiagnosticMessageText(e.messageText, '\n'))
-            .join('\n'),
-        }
-      }
-      return { valid: true }
+      const result = parseTsConfig(
+        tsconfig,
+        createConfigHost(state.externalPackageDefinitions)
+      )
+      return result.valid
+        ? { valid: true }
+        : { valid: false, error: result.error }
     }
     case 'COMPILE': {
       const { code = '' } = assertCompile(payload)
