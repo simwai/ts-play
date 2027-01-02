@@ -60,3 +60,23 @@ export function parseTsConfigStandalone(
   })
   return result.valid ? result.options : null
 }
+
+// The options Monaco's typescript defaults must carry: the parsed user
+// config, plus moduleDetection 'force'. The force is the editor-side
+// twin of the module marker the worker's UPDATE_FILE appends to code
+// without imports/exports (customMessages.ts): user code is always a
+// module in this app, so its top-level names live in module scope.
+// Monaco's checker reads the raw model text instead, and without the
+// force it treats marker-less code as a script — top-level declarations
+// then collide with the DOM lib globals (a user's `const open` reads
+// as a redeclaration of window.open, and every use of it type-checks
+// against the DOM function). The user's own moduleDetection setting
+// cannot be allowed to reopen that gap, so it is overridden here the
+// same way UPDATE_FILE overrides the file's script status.
+export function buildMonacoCompilerOptions(
+  tsconfig: string
+): TS.CompilerOptions | null {
+  const options = parseTsConfigStandalone(tsconfig)
+  if (!options) return null
+  return { ...options, moduleDetection: TS.ModuleDetectionKind.Force }
+}
